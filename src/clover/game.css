@@ -2110,3 +2110,9 @@ button:focus-visible, .feed-viewport:focus-visible { outline: 3px solid #b9ffa2;
 .low-effects .ench-slot, .low-effects .ench-circle, .low-effects .charm-slot-icon { animation: none !important; }
 
 .game-version { display: block; margin-top: 10px; text-align: center; opacity: 0.6; font-size: 11px; }
+
+/* Icons are 40px sprites. Below that size on 1x screens, nearest-neighbour would drop
+   every other pixel (and the outline with it), so let the browser downsample smoothly. */
+@media (max-resolution: 1.5dppx) {
+  .icon-metric-icon, .chip-icon, .buy-lock-icon, .auto-btn-icon, .stat-icon, .settings-face .pixel-icon { image-rendering: auto; }
+}

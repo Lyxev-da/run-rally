@@ -543,7 +543,7 @@ export function SettingsModal({ save, onToggleSound, onTogglePerformance, onLuck
           <BlockButton tone="dark" className="reset-btn" faceClassName="reset-face" onClick={onReset}><span className="tx-stroke">WIPE</span></BlockButton>
         </Block>
 
-        <span className="tx-label game-version">CLOVER ROLL v1.1</span>
+        <span className="tx-label game-version">CLOVER ROLL v1.2</span>
         {/* Tester tools exist only in development builds; production players can't open them. */}
         {import.meta.env.DEV && <input
           className="secret-code" type="password" name="code" maxLength={8} value={code} autoComplete="off" spellCheck={false} aria-label="Code"
