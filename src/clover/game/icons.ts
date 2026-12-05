@@ -1,8 +1,8 @@
 // @ts-nocheck
 /**
- * True pixel-art icons: 16x16 hand-drawn grids, smoothed to 32x32 (Scale2x), lit
- * with a bevel, a 1px ink outline and a solid two-tone extrusion down-left. Each
- * sprite is 40x40 native pixels, shown with image-rendering: pixelated.
+ * True pixel-art icons: 16x16 hand-drawn grids, a 1px black outline and a solid
+ * two-tone extrusion down-left, exactly like the clover. Each sprite is 20x20
+ * native pixels and is shown with image-rendering: pixelated at 20/40/60px.
  */
 
 import { getCloverCanvas, getCloverUrl } from "../clover";
@@ -2066,99 +2066,25 @@ function drawCursed(): string[] {
 }
 
 const W = 16;
-/** Art is designed on a 16x16 grid and rendered at 2x so edges can be smoothed and lit. */
-const SCALE = 2;
-const HW = W * SCALE; // 32px front face
-/** Solid extrusion down-left, near to far. Index 2 = 0 near colour, 1 far colour. */
-const OFFSETS: Array<[number, number, 0 | 1]> = [[-1, 0, 0], [-1, 1, 0], [-2, 1, 0], [-2, 2, 0], [-3, 2, 1], [-3, 3, 1], [-4, 3, 1], [-4, 4, 1]];
-const SIZE = 40; // native pixels; shown 1:1 at 40px
-const OX = 6; // 1 outline + 4 extrusion + 1 pad
-const OY = 2;
+const PAD = 1;
+const OFFSETS: Array<[number, number, 0 | 1]> = [[-1, 0, 0], [-1, 1, 0], [-2, 1, 1], [-2, 2, 1]];
+const SIZE = W + 2 + PAD * 2; // 20 native pixels
 
 const cache = new Map<string, string>();
 
-type RGB = [number, number, number];
-const parseColor = (c: string): RGB => {
-  if (c.startsWith("#")) return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-  const m = /hsl\((\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\)/.exec(c);
-  if (!m) return [0, 0, 0];
-  const h = Number(m[1]) / 360, sat = Number(m[2]) / 100, l = Number(m[3]) / 100;
-  const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p = 2 * l - q;
-  const ch = (t: number) => {
-    t = (t + 1) % 1;
-    const v = t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
-    return Math.round(v * 255);
-  };
-  return [ch(h + 1 / 3), ch(h), ch(h - 1 / 3)];
-};
-const toHex = ([r, g, b]: RGB) => `#${[r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
-const mix = (c: string, target: RGB, t: number) => {
-  const [r, g, b] = parseColor(c);
-  return toHex([r + (target[0] - r) * t, g + (target[1] - g) * t, b + (target[2] - b) * t]);
-};
-const WHITE: RGB = [255, 255, 255];
-const INK: RGB = [5, 10, 14];
-
 const toGray = (hex: string) => {
-  const [r, g, b] = parseColor(hex);
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
   const v = Math.round((0.3 * r + 0.59 * g + 0.11 * b) * 0.88);
-  return toHex([v, v, v]);
+  const h = v.toString(16).padStart(2, "0");
+  return `#${h}${h}${h}`;
 };
 
 function normalize(rows: string[]): string[] {
   const out = rows.map((row) => row.padEnd(W, ".").slice(0, W));
   while (out.length < W) out.push(".".repeat(W));
   return out.slice(0, W);
-}
-
-type Cells = Array<string | undefined>;
-
-/** Scale2x/EPX on the outline only: doubles the grid and rounds off staircase edges without inventing new colours. */
-function scale2x(src: Cells, w: number): Cells {
-  const out: Cells = new Array(w * 2 * w * 2);
-  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= w ? undefined : src[y * w + x]);
-  for (let y = 0; y < w; y++) {
-    for (let x = 0; x < w; x++) {
-      const P = at(x, y), A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
-      let e0 = P, e1 = P, e2 = P, e3 = P;
-      // Only round the silhouette (where art meets air); inner details stay crisp.
-      const edge = (n: string | undefined) => !P || !n;
-      if (C === A && C !== D && A !== B && edge(A)) e0 = A;
-      if (A === B && A !== C && B !== D && edge(B)) e1 = B;
-      if (D === C && D !== B && C !== A && edge(C)) e2 = C;
-      if (B === D && B !== A && D !== C && edge(D)) e3 = D;
-      const o = y * 2 * w * 2 + x * 2;
-      out[o] = e0; out[o + 1] = e1; out[o + w * 2] = e2; out[o + w * 2 + 1] = e3;
-    }
-  }
-  return out;
-}
-
-function nearest2x(src: Cells, w: number): Cells {
-  const out: Cells = new Array(w * 2 * w * 2);
-  for (let y = 0; y < w * 2; y++) for (let x = 0; x < w * 2; x++) out[y * w * 2 + x] = src[(y >> 1) * w + (x >> 1)];
-  return out;
-}
-
-/**
- * Lights the face like a bevel: a bright rim where the top or left edge meets air,
- * a soft shade along the bottom and right, and a glint at the top-left corner.
- */
-function bevel(src: Cells, w: number): Cells {
-  const out = src.slice();
-  const empty = (x: number, y: number) => x < 0 || y < 0 || x >= w || y >= w || !src[y * w + x];
-  for (let y = 0; y < w; y++) {
-    for (let x = 0; x < w; x++) {
-      const c = src[y * w + x];
-      if (!c) continue;
-      const top = empty(x, y - 1), left = empty(x - 1, y), bottom = empty(x, y + 1), right = empty(x + 1, y);
-      if (top && left) out[y * w + x] = mix(c, WHITE, 0.6);
-      else if (top || left) out[y * w + x] = mix(c, WHITE, 0.3);
-      else if (bottom || right) out[y * w + x] = mix(c, INK, 0.28);
-      else if (empty(x + 1, y + 1)) out[y * w + x] = mix(c, INK, 0.14);
-    }
-  }
-  return out;
 }
 
 /* ---------------------------------------------------------
@@ -2227,61 +2153,8 @@ function stampText(rows: string[], text: string): string[] {
   return out.map((row) => row.join(""));
 }
 
-/** Renders a sprite to a SIZE x SIZE pixel list (row-major, undefined = transparent). */
-export function renderIconPixels(name: IconName, muted = false, stamp?: string, tintId?: string, opts: { smooth?: boolean; light?: boolean } = {}): Cells {
-  const def = ICONS[name];
-  const tintSpec = tintId ? TIER_TINTS[tintId] : undefined;
-  const sideColors = tintSpec?.side ?? def.side;
-  const rows = normalize(def.rows);
-  const tint = (hex: string) => (muted ? toGray(hex) : hex);
-
-  const base: Cells = [];
-  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
-    const letter = rows[y][x];
-    base.push(letter === "." ? undefined : colorFor(letter, x, y, tintSpec));
-  }
-  const doubled = opts.smooth === false ? nearest2x(base, W) : scale2x(base, W);
-  const face = opts.light === false ? doubled : bevel(doubled, HW);
-
-  // Pixel text stays crisp: burn it in at plain 2x, after smoothing and lighting.
-  if (stamp) {
-    const stamped = normalize(stampText(rows, stamp));
-    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
-      if (stamped[y][x] === rows[y][x]) continue;
-      const c = colorFor(stamped[y][x], x, y, tintSpec);
-      for (let sy = 0; sy < SCALE; sy++) for (let sx = 0; sx < SCALE; sx++) face[(y * SCALE + sy) * HW + x * SCALE + sx] = c;
-    }
-  }
-
-  const out: Cells = new Array(SIZE * SIZE);
-  const filled: Array<[number, number]> = [];
-  for (let y = 0; y < HW; y++) for (let x = 0; x < HW; x++) if (face[y * HW + x]) filled.push([x, y]);
-
-  // 1px ink outline around the art plus its whole extrusion
-  const ink = "#050a0e";
-  for (const [x, y] of filled) {
-    for (const [dx, dy] of [[0, 0] as const, ...OFFSETS]) {
-      for (let ay = -1; ay <= 1; ay++) for (let ax = -1; ax <= 1; ax++) {
-        const px = OX + x + dx + ax, py = OY + y + dy + ay;
-        if (px >= 0 && py >= 0 && px < SIZE && py < SIZE) out[py * SIZE + px] = ink;
-      }
-    }
-  }
-
-  // extrusion, far to near; the near wall picks up a little light from the face above
-  for (let i = OFFSETS.length - 1; i >= 0; i--) {
-    const [dx, dy, far] = OFFSETS[i];
-    const wall = i === 0 ? mix(sideColors[0], WHITE, 0.12) : sideColors[far];
-    for (const [x, y] of filled) out[(OY + y + dy) * SIZE + OX + x + dx] = tint(wall);
-  }
-
-  // the lit front face
-  for (const [x, y] of filled) out[(OY + y) * SIZE + OX + x] = tint(face[y * HW + x]!);
-  return out;
-}
-
 /**
- * Returns a data URL for a 40x40 pixel sprite.
+ * Returns a data URL for a 20x20 pixel sprite.
  * `muted` renders it in grayscale, `stamp` burns pixel text into the lower strip.
  */
 export function getPixelIconUrl(name: IconName, muted = false, stamp?: string, tintId?: string): string {
@@ -2306,23 +2179,59 @@ export function getPixelIconUrl(name: IconName, muted = false, stamp?: string, t
     return url;
   }
 
-  const pixels = renderIconPixels(name, muted, stamp, tintId);
+  const def = ICONS[name];
+  const tintSpec = tintId ? TIER_TINTS[tintId] : undefined;
+  const sideColors = tintSpec?.side ?? def.side;
+  const plain = normalize(def.rows);
+  const rows = stamp ? stampText(plain, stamp) : plain;
+  const tint = (hex: string) => (muted ? toGray(hex) : hex);
   const canvas = document.createElement("canvas");
   canvas.width = SIZE;
   canvas.height = SIZE;
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
-  pixels.forEach((color, i) => {
-    if (!color) return;
-    ctx.fillStyle = color;
-    ctx.fillRect(i % SIZE, Math.floor(i / SIZE), 1, 1);
-  });
+
+  const ox = PAD + 2;
+  const oy = PAD;
+  const cells: Array<[number, number, string]> = [];
+  for (let y = 0; y < W; y++) {
+    for (let x = 0; x < W; x++) {
+      const letter = rows[y][x];
+      const color = letter === "." ? undefined : colorFor(letter, x, y, tintSpec);
+      if (color) cells.push([x, y, color]);
+    }
+  }
+
+  // 1px black outline around the art plus its whole extrusion
+  const mask = new Uint8Array(SIZE * SIZE);
+  for (const [x, y] of cells) {
+    for (const [dx, dy] of [[0, 0, 0] as const, ...OFFSETS]) {
+      const cx = ox + x + dx;
+      const cy = oy + y + dy;
+      for (let ay = -1; ay <= 1; ay++) {
+        for (let ax = -1; ax <= 1; ax++) mask[(cy + ay) * SIZE + cx + ax] = 1;
+      }
+    }
+  }
+  ctx.fillStyle = "#050a0e";
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i]) ctx.fillRect(i % SIZE, Math.floor(i / SIZE), 1, 1);
+  }
+
+  // solid extrusion, far to near
+  for (let i = OFFSETS.length - 1; i >= 0; i--) {
+    const [dx, dy, far] = OFFSETS[i];
+    ctx.fillStyle = tint(sideColors[far]);
+    for (const [x, y] of cells) ctx.fillRect(ox + x + dx, oy + y + dy, 1, 1);
+  }
+
+  // the lit front face
+  for (const [x, y, color] of cells) {
+    ctx.fillStyle = tint(color);
+    ctx.fillRect(ox + x, oy + y, 1, 1);
+  }
 
   const url = canvas.toDataURL("image/png");
   cache.set(key, url);
   return url;
 }
-
-/** Every drawable icon name, for previews and tests. */
-export const ICON_NAMES = Object.keys(ICONS) as IconName[];
-export const ICON_SIZE = SIZE;
