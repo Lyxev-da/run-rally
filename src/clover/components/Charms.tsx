@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { RARITIES, type Save } from "../game/data";
@@ -60,7 +59,7 @@ function CharmHoverPopup({ hovered, slotsFull }: { hovered: HoveredCharm; slotsF
     <div
       ref={popRef}
       role="tooltip"
-      className={`charm-popup${charm.rainbow ? " is-rainbow" : ""}`}
+      className={`charm-popup${(charm as CharmDef).rainbow ? " is-rainbow" : ""}`}
       style={{
         left: `${pos.left}px`,
         top: `${pos.top}px`,
@@ -307,7 +306,7 @@ export function CharmsModal({
                       key={charm.id}
                       type="button"
                       role="listitem"
-                      className={`charm-tile px is-${charm.rarity}${charm.rainbow ? " is-rainbow" : ""}`}
+                      className={`charm-tile px is-${charm.rarity}${(charm as CharmDef).rainbow ? " is-rainbow" : ""}`}
                       style={{
                         "--h": charm.hue,
                         "--charm-rarity": rarityColor,

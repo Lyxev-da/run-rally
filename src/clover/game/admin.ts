@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Tester tools. Every helper takes a save and returns a new one, so the panel
  * can apply them through the same commit path as normal play.
@@ -10,7 +9,7 @@ import { CHARMS, CHARM_SLOTS, type CharmId } from "./charms";
 import { POTIONS, MAX_POTION_STOCK } from "./potions";
 import { MATERIALS } from "./materials";
 import { FOREVER } from "./gems";
-import { ensureQuests } from "./quests";
+import { ensureQuests, type Quest } from "./quests";
 
 const SAFE = Number.MAX_SAFE_INTEGER;
 const clampAdd = (a: number, b: number) => Math.max(0, Math.min(SAFE, Math.floor(a + b)));
@@ -59,7 +58,7 @@ export function discoverAll(s: Save): Save {
   const now = Date.now();
   TIERS.forEach((_t, i) => VARIANTS.forEach((v) => {
     const key = foundKey(i, v);
-    if (!(found[key] > 0)) { found[key] = 1; firstFound[key] = now; }
+    if (!((found[key] ?? 0) > 0)) { found[key] = 1; firstFound[key] = now; }
   }));
   return { ...s, found, firstFound, best: TIERS.length - 1 };
 }
@@ -70,7 +69,7 @@ export const unlockAuto = (s: Save): Save => ({ ...s, lifetime: { ...s.lifetime,
 export function completeQuests(s: Save): Save {
   const ready = ensureQuests(s);
   const q = ready.quests!;
-  const fill = (list) => list.map((quest) => ({ ...quest, progress: quest.target }));
+  const fill = (list: Quest[]) => list.map((quest) => ({ ...quest, progress: quest.target }));
   return { ...ready, quests: { ...q, daily: fill(q.daily), weekly: fill(q.weekly) } };
 }
 

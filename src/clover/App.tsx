@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { warmCloverSprites } from "./clover";
+import type { IconName } from "./game/icons";
 import {
-  AUTO_UNLOCK_ROLLS, TIERS, TOTAL_ENTRIES, UPGRADES, autoInterval, autoUnlocked, canRebirth, luckyInterval, luckyMultiplier, rollsUntilLucky,
+  AUTO_UNLOCK_ROLLS, TIERS, tierAt, TOTAL_ENTRIES, UPGRADES, autoInterval, autoUnlocked, canRebirth, luckyInterval, luckyMultiplier, rollsUntilLucky,
   clearSave, crystalUnlocked, cursedUnlocked, glitchedUnlocked, discoveredCount, doRebirth, fmt, getLuck, newSave,
   rebirthCost, rollOnce, ROLL_DURATION, tierProbabilities, drawTier, getVariantChances, purchaseUpgrade, purchaseForever, purchaseCloverPack, purchaseLuckDoubler, sampleVariant, upgradeUnlocked,
   addLifetime, activeEvent, maybeStartEvent,
-  type RollResult, type UpgradeId,
+  type RollResult, type Save, type UpgradeId,
 } from "./game/data";
 import { FOREVER, foreverLevel, type ForeverId } from "./game/gems";
 import { useGameSession } from "./game/useGameSession";
@@ -46,12 +46,12 @@ const makeRestingSpin = (tier = 0, variant: RollResult["variant"] = "normal"): S
     variant: i === SPIN_TARGET ? variant : "normal",
   })),
   jitter: 0,
-  hue: TIERS[tier]?.hue ?? 131,
+  hue: tierAt(tier).hue,
   duration: ROLL_DURATION,
   suspense: false,
 });
 
-type Toast = { id: number; title: string; text: string; hue: number; icon: string };
+type Toast = { id: number; title: string; text: string; hue: number; icon: IconName };
 const KEY_MODALS: Record<string, ModalName> = { KeyS: "shop", KeyC: "index", KeyF: "charms", KeyR: "rebirth", KeyL: "history", KeyQ: "quests" };
 const KEY_LEGEND: Array<[string, string]> = [["SPACE", "ROLL"], ["A", "AUTO"], ["S", "SHOP"], ["C", "CLOVERS"], ["F", "CHARMS"], ["Q", "QUESTS"], ["R", "REBIRTH"], ["ESC", "CLOSE"]];
 
@@ -105,7 +105,7 @@ export default function App() {
   effectsRef.current = effects;
   const luck = getLuck(save, potionClock);
   const found = discoveredCount(save);
-  const shownTier = TIERS[lastRoll.tier];
+  const shownTier = tierAt(lastRoll.tier);
   const shownCrystal = lastRoll.variant === "crystal";
   const shownCursed = lastRoll.variant === "cursed";
   const shownGlitched = lastRoll.variant === "glitched";
@@ -231,7 +231,7 @@ export default function App() {
       i === SPIN_TARGET
         ? { tier: result.tier, variant: result.variant }
         : { tier: drawTier(probabilities), variant: sampleVariant(fillerChances) });
-    const winHue = result.variant === "glitched" ? 185 : result.variant === "cursed" ? 345 : result.variant === "crystal" ? 203 : TIERS[result.tier].hue;
+    const winHue = result.variant === "glitched" ? 185 : result.variant === "cursed" ? 345 : result.variant === "crystal" ? 203 : tierAt(result.tier).hue;
     setSpin({ key: ++spinKey.current, active: true, lucky: result.lucky, luckyMultiplier: result.luckyMultiplier, items, jitter: (Math.random() - 0.5) * 26, hue: winHue, duration, suspense: extra > 0 });
 
     window.clearTimeout(spinTimer.current);
@@ -262,7 +262,7 @@ export default function App() {
         sfx.reveal(level as 1 | 2 | 3);
         window.clearTimeout(cinematicTimer.current);
         cinematicTimer.current = window.setTimeout(() => { cinematicRef.current = null; setCinematic(null); }, REVEAL_HOLD_MS[level]);
-      } else if (result.lucky || TIERS[result.tier].drama >= 1 || result.variant !== "normal" || result.isNew) {
+      } else if (result.lucky || tierAt(result.tier).drama >= 1 || result.variant !== "normal" || result.isNew) {
         window.clearTimeout(bannerTimer.current);
         setBanner(data);
         // Glitched finds hold the banner longer so its animation can play out.
@@ -483,7 +483,7 @@ export default function App() {
   };
 
   /** Tester tools go through the same commit path as normal play. */
-  const adminApply = (_label: string, fn: (s: any) => any) => {
+  const adminApply = (_label: string, fn: (s: Save) => Save) => {
     if (!ownerRef.current) return;
     if (commit(fn(saveRef.current))) { persistNow(); sfx.buy(); }
   };
@@ -811,7 +811,7 @@ export default function App() {
 
       {modal === "shop" && <ShopModal save={save} onBuy={(id) => buy(id)} onBuyMax={(id) => buy(id, true)} onBuyForever={(id) => buyForever(id)} onBuyForeverMax={(id) => buyForever(id, true)} onBuyPack={buyPack} onBuyLuck={buyLuck} initialView={shopView} onClose={closeModal} />}
       {modal === "quests" && <QuestsModal save={save} onClaim={claimOne} onClaimBonus={claimBonusTickets} onClaimAll={claimEverything} onOpenCloverShop={() => openModal("shop", "tickets")} onClose={closeModal} />}
-      {modal === "admin" && <AdminPanel save={save} apply={adminApply} onClose={closeModal} />}
+      {import.meta.env.DEV && modal === "admin" && <AdminPanel save={save} apply={adminApply} onClose={closeModal} />}
       {modal === "index" && <IndexModal save={save} onClose={closeModal} />}
       {modal === "charms" && (
         <CharmsModal
@@ -905,12 +905,12 @@ function SpinRail({ spin, effects }: { spin: SpinState; effects: boolean }) {
     return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); window.removeEventListener("resize", resettle); };
   }, [spin.key, spin.jitter, spin.duration, spin.suspense, effects]);
 
-  const targetItem = spin.items[SPIN_TARGET];
+  const targetItem = spin.items[SPIN_TARGET] ?? { tier: 0, variant: "normal" as const };
   const caption = spin.active
     ? spin.lucky ? `LUCKY ROLL / x${spin.luckyMultiplier.toFixed(2)} LUCK` : "ROLLING"
     : spin.key === 0
       ? "READY TO ROLL"
-      : `${variantPrefix(targetItem.variant)}${TIERS[targetItem.tier].name.toUpperCase()}`;
+      : `${variantPrefix(targetItem.variant)}${tierAt(targetItem.tier).name.toUpperCase()}`;
 
   return (
     <div className={`spin-rail${spin.active ? " is-spinning" : " is-idle"}${landed ? " is-landed" : ""}${spin.lucky ? " is-lucky" : ""}${spin.suspense && spin.active ? " is-suspense" : ""}`} style={{ "--win": spin.hue } as CSSProperties} aria-hidden="true">
@@ -919,7 +919,7 @@ function SpinRail({ spin, effects }: { spin: SpinState; effects: boolean }) {
         <div ref={railRef} className="spin-window px">
           <div ref={stripRef} className="spin-strip">
             {spin.items.map((item, index) => {
-              const tier = TIERS[item.tier];
+              const tier = tierAt(item.tier);
               const hue = item.variant === "glitched" ? 185 : item.variant === "cursed" ? 345 : item.variant === "crystal" ? 203 : tier.hue;
               return (
                 <span

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /** Six repeatable clover packs, shaped after the reference 3x2 shop grid. */
 export type CloverPackId = "150k" | "1m" | "10m" | "50m" | "500m" | "1b";
 export type CloverPack = { id: CloverPackId; amount: number; tickets: number };

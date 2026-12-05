@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { EVENTS, REBIRTH_MAX, fmt, type Save } from "../game/data";
 import {

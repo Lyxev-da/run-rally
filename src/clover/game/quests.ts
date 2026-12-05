@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Quests: six that reset every local day, six that reset every local week.
  * Each pays tickets once you press CLAIM. Tickets buy clover packs in the shop.
@@ -6,7 +5,7 @@
  * Targets scale with rebirths so they stay meaningful without becoming
  * impossible, and every quest can be finished by simply rolling.
  */
-import { RARITIES, TIERS, foundKey, rebirthCost, type RollResult, type Save } from "./data";
+import { RARITIES, TIERS, tierAt, foundKey, rebirthCost, type RollResult, type Save } from "./data";
 import { charmBonuses } from "./charms";
 import type { IconName } from "./icons";
 
@@ -60,9 +59,9 @@ function build(scope: QuestScope, s: Save): Quest[] {
   const week = scope === "weekly";
   const mult = week ? 6 : 1;
   const earnBase = Math.max(2000, Math.round(rebirthCost(r) * 0.3));
-  const undiscovered = TIERS.reduce((n, _t, i) => n + (s.found[foundKey(i, "normal")] > 0 ? 0 : 1), 0);
+  const undiscovered = TIERS.reduce((n, _t, i) => n + ((s.found[foundKey(i, "normal")] ?? 0) > 0 ? 0 : 1), 0);
   const steps = week ? WEEKLY_STEPS : DAILY_STEPS;
-  const step = steps[Math.min(steps.length - 1, Math.floor(r / 2))];
+  const step = steps[Math.min(steps.length - 1, Math.floor(r / 2))]!;
   const q = (kind: QuestKind, target: number, reward: number, extra: Partial<Quest> = {}): Quest => ({ kind, target, progress: 0, reward, claimed: false, ...extra });
   return week
     ? [
@@ -112,7 +111,7 @@ function advance(quest: Quest, r: RollResult): number {
     case "lucky": return r.lucky ? 1 : 0;
     case "crit": return r.crit ? 1 : 0;
     case "shiny": return r.variant !== "normal" ? 1 : 0;
-    case "rarity": return TIERS[r.tier].chance >= (quest.minChance ?? Infinity) ? 1 : 0;
+    case "rarity": return tierAt(r.tier).chance >= (quest.minChance ?? Infinity) ? 1 : 0;
     case "discover": return r.isNew ? 1 : 0;
   }
 }

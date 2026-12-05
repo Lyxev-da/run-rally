@@ -1,7 +1,6 @@
-// @ts-nocheck
 import { memo, useMemo, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from "react";
 import { getCloverUrl } from "../clover";
-import { RARITIES, TIERS, type Variant } from "../game/data";
+import { RARITIES, TIERS, tierAt, type Variant } from "../game/data";
 import { getPixelIconUrl, type IconName } from "../game/icons";
 
 export type { IconName } from "../game/icons";
@@ -79,7 +78,7 @@ export const CloverImg = memo(function CloverImg({ tier, variant = "normal", siz
   animated?: boolean;
   effects?: boolean;
 }) {
-  const t = TIERS[tier];
+  const t = tierAt(tier);
   const crystal = variant === "crystal";
   const cursed = variant === "cursed";
   const glitched = variant === "glitched";
@@ -148,7 +147,7 @@ export const RarityText = memo(function RarityText({ tier, className, children, 
   crystal?: boolean;
   variant?: Variant;
 }) {
-  const t = TIERS[tier];
+  const t = tierAt(tier);
   const content = children ?? t.label;
   const v = variant ?? (crystal ? "crystal" : "normal");
   const word = v === "glitched" ? "word-glitched" : v === "cursed" ? "word-cursed" : v === "crystal" ? "word-crystal" : `word-${t.rarity}`;

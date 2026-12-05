@@ -1,6 +1,5 @@
-// @ts-nocheck
 import { useEffect, useRef, type CSSProperties } from "react";
-import { TIERS, fmt, fmtOdds, type RollResult } from "../game/data";
+import { TIERS, tierAt, fmt, fmtOdds, type RollResult } from "../game/data";
 import { materialFor } from "../game/materials";
 import { Block, CloverImg, PixelIcon, RarityText, variantPrefix } from "./ui";
 
@@ -11,7 +10,7 @@ export type RevealLevel = 0 | 1 | 2 | 3;
  * reveal, so a 1-in-30,000 find never feels like a 1-in-4 one.
  */
 export function revealLevel(r: Pick<RollResult, "tier" | "variant" | "odds" | "isNew">): RevealLevel {
-  const chance = TIERS[r.tier].chance;
+  const chance = tierAt(r.tier).chance;
   if (r.variant === "glitched" || r.odds >= 25000) return 3;
   if (r.variant === "cursed" || r.odds >= 2500) return 2;
   if (r.variant === "crystal" || r.odds >= 300 || (r.isNew && chance >= 60)) return 1;
@@ -49,7 +48,7 @@ function CountUp({ value, delay, animated }: { value: number; delay: number; ani
 }
 
 export function RareReveal({ result, level, effects, onDismiss }: { result: RollResult; level: RevealLevel; effects: boolean; onDismiss: () => void }) {
-  const t = TIERS[result.tier];
+  const t = tierAt(result.tier);
   const variant = result.variant;
   const hue = variant === "glitched" ? 185 : variant === "cursed" ? 345 : variant === "crystal" ? 203 : t.rainbow ? 300 : t.hue;
   const material = materialFor(result.material);

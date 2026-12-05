@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { IconName } from "./icons";
 import { charmBonuses, newCharmState, sanitizeCharmState, type CharmState } from "./charms";
 import {
   FOREVER, foreverFortune, foreverLevel, foreverLuck, foreverShine, foreverSpeed, foreverValue, foreverYield,
@@ -105,6 +105,9 @@ export const TIERS: Tier[] = ([
     return { ...clover, rarity: rarity.id, label: rarity.label };
   });
 
+/** Safe tier lookup: out-of-range indexes clamp to the nearest real tier. */
+export const tierAt = (index: number): Tier => TIERS[Math.max(0, Math.min(TIERS.length - 1, Math.floor(index) || 0))]!;
+
 /* ---------------- variants ---------------- */
 
 export type Variant = "normal" | "shiny" | "crystal" | "cursed" | "glitched";
@@ -165,7 +168,7 @@ export function gemsForRebirth(s: Save): number {
 /* ---------------- world events ---------------- */
 
 export type EventId = "golden" | "surge" | "shimmer";
-export type EventDef = { id: EventId; name: string; blurb: string; icon: string; hue: number; luck: number; value: number; shiny: number };
+export type EventDef = { id: EventId; name: string; blurb: string; icon: IconName; hue: number; luck: number; value: number; shiny: number };
 
 /** Short, rare windows that make a session feel different. Never active offline. */
 export const EVENTS: EventDef[] = [
@@ -192,6 +195,7 @@ export function maybeStartEvent(s: Save, now = Date.now()): Save {
   if (now < s.nextEventAt) return s;
   const pool = EVENTS.filter((e) => e.id !== s.event?.id);
   const pick = pool[Math.floor(Math.random() * pool.length)];
+  if (!pick) return s;
   return { ...s, event: { id: pick.id, startedAt: now, endsAt: now + EVENT_DURATION }, nextEventAt: now + EVENT_DURATION + nextEventGap() };
 }
 
@@ -330,7 +334,7 @@ export function addLifetime(s: Save, result: RollResult, manual: boolean): Save 
   if (result.crit) l.crits++;
   if (result.isNew) l.discoveries++;
   if (result.value > l.biggest) l.biggest = result.value;
-  if (!l.rarest || rarityScore(result) > rarityScore(l.rarest)) l.rarest = { tier: result.tier, tierId: TIERS[result.tier].id, variant: result.variant };
+  if (!l.rarest || rarityScore(result) > rarityScore(l.rarest)) l.rarest = { tier: result.tier, tierId: tierAt(result.tier).id, variant: result.variant };
   return { ...s, lifetime: l };
 }
 
@@ -440,7 +444,7 @@ export const luckyMultiplier = (s: Save) => 2 + s.upgrades.luckyPower * LUCKY_PO
 export const rollsUntilLucky = (s: Save) => Math.max(1, luckyInterval(s) - s.luckyProgress);
 
 export function rarityProbability(rarity: RarityId, luck: number) {
-  return tierProbabilities(luck).reduce((total, chance, index) => total + (TIERS[index].rarity === rarity ? chance : 0), 0);
+  return tierProbabilities(luck).reduce((total, chance, index) => total + (tierAt(index).rarity === rarity ? chance : 0), 0);
 }
 
 /** Maximize the combined odds of every clover in a rarity, not one named clover. */
@@ -515,7 +519,7 @@ export const variantChance = (s: Save, variant: Variant, now = Date.now()) => {
   return variant === "normal" ? Math.max(0, 1 - chances.shiny - chances.crystal - chances.cursed - chances.glitched) : chances[variant];
 };
 
-export const foundKey = (tier: number, variant: Variant) => `${TIERS[tier].id}${variant === "normal" ? "" : `:${variant}`}`;
+export const foundKey = (tier: number, variant: Variant) => `${tierAt(tier).id}${variant === "normal" ? "" : `:${variant}`}`;
 
 /** Exact expected payout of one roll at a given lucky boost, including rounding, crits and variants. */
 export function expectedPayoutForBoost(s: Save, now: number, rollBoost: number): number {
@@ -533,9 +537,9 @@ export function expectedPayoutForBoost(s: Save, now: number, rollBoost: number):
   let payout = 0;
   for (let tier = 0; tier < TIERS.length; tier++) {
     for (const variant of variants) {
-      const ordinary = Math.round(TIERS[tier].value * variant.value * multiplier);
-      const critical = Math.round(TIERS[tier].value * variant.value * multiplier * critMultiplier(s, now));
-      payout += probabilities[tier] * variant.chance * ((1 - crit) * ordinary + crit * critical);
+      const ordinary = Math.round(tierAt(tier).value * variant.value * multiplier);
+      const critical = Math.round(tierAt(tier).value * variant.value * multiplier * critMultiplier(s, now));
+      payout += (probabilities[tier] ?? 0) * variant.chance * ((1 - crit) * ordinary + crit * critical);
     }
   }
   return Number.isFinite(payout) ? payout : 0;
@@ -607,9 +611,9 @@ export function tierProbabilities(luck: number): number[] {
   const probabilities = new Array<number>(TIERS.length).fill(0);
   let remaining = 1;
   for (let i = TIERS.length - 1; i >= 1; i--) {
-    const chance = Math.min(0.4, Math.max(0, luck) / TIERS[i].chance);
+    const chance = Math.min(0.4, Math.max(0, luck) / tierAt(i).chance);
     probabilities[i] = remaining * chance;
-    remaining -= probabilities[i];
+    remaining -= probabilities[i]!;
   }
   probabilities[0] = remaining;
   return probabilities;
@@ -618,13 +622,13 @@ export function tierProbabilities(luck: number): number[] {
 export function drawTier(probabilities: number[]): number {
   let random = Math.random();
   for (let i = probabilities.length - 1; i >= 1; i--) {
-    random -= probabilities[i];
+    random -= probabilities[i] ?? 0;
     if (random < 0) return i;
   }
   return 0;
 }
 
-export const effectiveOdds = (tier: number, luck: number) => 1 / Math.max(1e-12, tierProbabilities(luck)[tier]);
+export const effectiveOdds = (tier: number, luck: number) => 1 / Math.max(1e-12, tierProbabilities(luck)[tier] ?? 0);
 
 export function rollOnce(s: Save, nextId: () => number, now = Date.now()) {
   const found = { ...s.found };
@@ -639,15 +643,15 @@ export function rollOnce(s: Save, nextId: () => number, now = Date.now()) {
   const variant = sampleVariant(chances);
   const crit = Math.random() < crits;
   const key = foundKey(tier, variant);
-  const isNew = !(found[key] > 0);
+  const isNew = !((found[key] ?? 0) > 0);
   found[key] = (found[key] ?? 0) + 1;
   const firstFound = isNew ? { ...s.firstFound, [key]: now } : s.firstFound;
-  const material = materialFromClover(TIERS[tier], variant);
+  const material = materialFromClover(tierAt(tier), variant);
   const materialAmount = 1 + charmBonuses(s).bagYield + potionBonuses(s, now).bagYield;
   materials[material] = Math.min(Number.MAX_SAFE_INTEGER, (materials[material] ?? 0) + materialAmount);
   const criticalMultiplier = crit ? critMultiplier(s, now) : 1;
-  const value = Math.round(TIERS[tier].value * variantValue(variant) * criticalMultiplier * multiplier);
-  const tierChance = Math.max(1e-12, probabilities[tier]);
+  const value = Math.round(tierAt(tier).value * variantValue(variant) * criticalMultiplier * multiplier);
+  const tierChance = Math.max(1e-12, probabilities[tier] ?? 0);
   const variantChance = variant === "normal"
     ? Math.max(1e-12, 1 - chances.shiny - chances.crystal - chances.cursed - chances.glitched)
     : Math.max(1e-12, chances[variant]);
@@ -686,14 +690,14 @@ export function sanitizeSave(raw: unknown): Save {
   for (let tier = 0; tier < TIERS.length; tier++) {
     for (const variant of VARIANTS) {
       const key = foundKey(tier, variant);
-      const legacyKey = TIERS[tier].id === "prismatic" && (variant === "normal" || variant === "shiny") ? `secret${variant === "shiny" ? ":shiny" : ""}` : key;
+      const legacyKey = tierAt(tier).id === "prismatic" && (variant === "normal" || variant === "shiny") ? `secret${variant === "shiny" ? ":shiny" : ""}` : key;
       const count = Math.floor(nonnegative(parsed.found?.[key] ?? parsed.found?.[legacyKey]));
       if (count > 0) found[key] = count;
       if (migratingMaterials) {
         // Convert only unspent copies. Very old saves predate spending altogether.
         const unspent = (parsed.version ?? 0) < 10 ? count : Math.floor(nonnegative(legacyInventory?.[key] ?? legacyInventory?.[legacyKey]));
         if (unspent > 0) {
-          const material = materialFromClover(TIERS[tier], variant);
+          const material = materialFromClover(tierAt(tier), variant);
           materials[material] = Math.min(Number.MAX_SAFE_INTEGER, (materials[material] ?? 0) + unspent);
         }
       }
@@ -805,7 +809,7 @@ function sanitizeLifetime(raw: Partial<Lifetime> | undefined, version: number): 
     : undefined;
   const tierId = rarest?.tierId && TIERS.some((t) => t.id === rarest.tierId) ? rarest.tierId : oldId;
   const tier = TIERS.findIndex((t) => t.id === tierId);
-  const validRarest = rarest && tier >= 0 && VARIANTS.includes(rarest.variant) ? { tier, tierId, variant: rarest.variant } : null;
+  const validRarest = rarest && tier >= 0 && VARIANTS.includes(rarest.variant) ? { tier, tierId: tierAt(tier).id, variant: rarest.variant } : null;
   return {
     rolls: num(raw.rolls),
     // Older saves did not distinguish manual from auto/multi rolls, so only new manual spins count.

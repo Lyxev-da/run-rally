@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useState, type CSSProperties, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { fmt, type Save } from "../game/data";
@@ -20,7 +19,7 @@ function CloverPackArt({ index }: { index: number }) {
   }
   return (
     <span className={`pack-art pack-art-${index}`} aria-hidden="true">
-      {PILE[index].map(([x, y, size], i) => (
+      {(PILE[index] ?? []).map(([x, y, size], i) => (
         <CloverImg key={i} tier={0} size="sm" sparkles={false} effects={false} className="ticket-pack-clover"
           style={{ "--x": `${x}%`, "--y": `${y}%`, "--size": `${size}px` } as CSSProperties} />
       ))}

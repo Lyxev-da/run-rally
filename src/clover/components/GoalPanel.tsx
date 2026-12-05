@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { memo, useEffect, useState, type CSSProperties } from "react";
 import { EVENT_DURATION, activeEvent, type Save } from "../game/data";
 import { Block, PixelIcon, PxBar } from "./ui";

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Clover gems + forever upgrades.
  *

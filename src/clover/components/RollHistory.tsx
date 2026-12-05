@@ -1,6 +1,5 @@
-// @ts-nocheck
 import { memo, useLayoutEffect, useRef, useState } from "react";
-import { TIERS, fmt, fmtOdds, type RollResult } from "../game/data";
+import { TIERS, tierAt, fmt, fmtOdds, type RollResult } from "../game/data";
 import { materialFor } from "../game/materials";
 import { CloverImg, RarityText, variantPrefix } from "./ui";
 
@@ -42,7 +41,7 @@ export const RollHistory = memo(function RollHistory({ feed, compact = false }: 
             <div className={`feed-row px${result.variant === "crystal" ? " is-crystal-row" : ""}${result.variant === "cursed" ? " is-cursed-row" : ""}${result.variant === "glitched" ? " is-glitched-row" : ""}${result.lucky ? " is-lucky-row" : ""}`} key={result.id} style={{ top: (start + index) * ROW_HEIGHT }}>
               <CloverImg tier={result.tier} variant={result.variant} size="sm" sparkles={false} effects={false} className="feed-clover" />
               <span className="feed-copy">
-                <RarityText tier={result.tier} variant={result.variant} className="feed-name">{variantPrefix(result.variant)}{TIERS[result.tier].name}</RarityText>
+                <RarityText tier={result.tier} variant={result.variant} className="feed-name">{variantPrefix(result.variant)}{tierAt(result.tier).name}</RarityText>
                 <span className="tx-label" title={`1 in ${fmtOdds(result.odds ?? 1)}`}>
                   {result.lucky ? `LUCKY x${result.luckyMultiplier.toFixed(2)} / ` : ""}{result.crit ? `CRIT x${result.critMultiplier} / ` : ""}1 IN {fmtOdds(result.odds ?? 1)} / +{result.materialAmount} {materialFor(result.material).name}{result.isNew ? " / NEW" : ""}
                 </span>

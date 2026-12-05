@@ -1,6 +1,14 @@
-# Run & Rally
+# Run & Rally — Clover Roll
 
-run game
+**Clover Roll** is an incremental luck game: roll for rare clovers, upgrade your luck,
+collect variants (shiny, crystal, cursed, glitched), brew potions, forge charms,
+complete daily/weekly quests and rebirth for permanent gem upgrades.
+
+The game lives in `src/clover/` and is mounted client-only from `src/routes/index.tsx`.
+
+- `npm run dev` — play locally (dev builds include the tester/admin panel)
+- `npm test` — game-logic tests (`src/clover/game/data.test.ts`)
+- `npx tsc --noEmit` — type check
 
 This project was built with [Lovable](https://lovable.dev).
 

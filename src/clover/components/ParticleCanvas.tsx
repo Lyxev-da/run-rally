@@ -1,7 +1,6 @@
-// @ts-nocheck
 import { memo, useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import { getCloverCanvas } from "../clover";
-import { TIERS, fmt, type Variant } from "../game/data";
+import { TIERS, tierAt, fmt, type Variant } from "../game/data";
 
 export type BurstOptions = { x: number; y: number; tier: number; variant: Variant; value: number };
 export type ParticleHandle = { burst: (options: BurstOptions) => void; clear: () => void };
@@ -69,7 +68,7 @@ class ParticleEngine {
 
   burst(options: BurstOptions) {
     if (!this.enabled || this.paused || document.hidden || !this.ctx) return;
-    const tier = TIERS[options.tier];
+    const tier = tierAt(options.tier);
     const crystal = options.variant === "crystal";
     const cursed = options.variant === "cursed";
     const glitched = options.variant === "glitched";

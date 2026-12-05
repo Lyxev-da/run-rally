@@ -1,8 +1,7 @@
-// @ts-nocheck
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   CRYSTAL_RARITY, CRYSTAL_REBIRTHS, CRYSTAL_VALUE, CURSED_RARITY, CURSED_REBIRTHS, CURSED_VALUE, GLITCHED_RARITY, GLITCHED_REBIRTHS, GLITCHED_VALUE, REBIRTH_LUCK, REBIRTH_MAX, REBIRTH_VALUE,
-  AUTO_UNLOCK_ROLLS, RARITIES, TIERS, TOTAL_ENTRIES, UPGRADES, VARIANTS,
+  AUTO_UNLOCK_ROLLS, RARITIES, TIERS, tierAt, TOTAL_ENTRIES, UPGRADES, VARIANTS,
   autoInterval, autoUnlocked, baseLuck, canRebirth, crystalUnlocked, cursedUnlocked, discoveredCount, effectiveOdds, fmt, fmtOdds, foundKey,
   getLuck, indexBonus, luckScaleFromSlider, variantValue, rarityForChance, recommendLuckForRarity, rarityProbability, rebirthCost, rebirthLuck, rebirthValue, sliderFromLuckScale, variantBaseOdds, variantChance, variantLuck, variantUnlocked, upgradeUnlocked,
   gemsForRebirth, rebirthLeftover,
@@ -50,6 +49,7 @@ export function Modal({ title, headTone, headHue, icon, onClose, children, foote
           if (!focusable?.length) return;
           const first = focusable[0];
           const last = focusable[focusable.length - 1];
+          if (!first || !last) return;
           if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
         }}
@@ -83,7 +83,7 @@ export function ShopModal({ save, onBuy, onBuyMax, onBuyForever, onBuyForeverMax
   onBuyMax: (id: UpgradeId) => void;
   onBuyForever: (id: ForeverId) => void;
   onBuyForeverMax: (id: ForeverId) => void;
-  onBuyPack: (id: CloverPackId) => void;
+  onBuyPack: (id: CloverPackId) => boolean;
   onBuyLuck: () => boolean;
   initialView?: "upgrades" | "forever" | "tickets";
   onClose: () => void;
@@ -432,7 +432,7 @@ function formatPlay(ms: number): string {
 /** Everything the player has done across the whole save, rebirths included. */
 function allTimeStats(save: Save): Array<{ icon: IconName; label: string; value: string }> {
   const l = save.lifetime;
-  const rarest = l.rarest ? `${variantPrefix(l.rarest.variant)}${TIERS[l.rarest.tier].name}` : "NONE YET";
+  const rarest = l.rarest ? `${variantPrefix(l.rarest.variant)}${tierAt(l.rarest.tier).name}` : "NONE YET";
   return [
     { icon: "coin", label: "CLOVERS EARNED", value: fmt(save.totalEarned) },
     { icon: "dice", label: "TOTAL ROLLS", value: fmt(l.rolls) },
@@ -543,14 +543,15 @@ export function SettingsModal({ save, onToggleSound, onTogglePerformance, onLuck
           <BlockButton tone="dark" className="reset-btn" faceClassName="reset-face" onClick={onReset}><span className="tx-stroke">WIPE</span></BlockButton>
         </Block>
 
-        <input
+        {/* Tester tools exist only in development builds; production players can't open them. */}
+        {import.meta.env.DEV && <input
           className="secret-code" type="password" name="code" maxLength={8} value={code} autoComplete="off" spellCheck={false} aria-label="Code"
           onChange={(event) => {
             const value = event.currentTarget.value;
             if (value.trim() === "555") { setCode(""); onAdmin(); } else setCode(value);
           }}
           onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Escape") event.currentTarget.blur(); }}
-        />
+        />}
       </div>
     </Modal>
   );
@@ -588,7 +589,7 @@ export function IndexModal({ save, onClose }: { save: Save; onClose: () => void 
     const key = foundKey(tier, variant);
     const count = save.found[key] ?? 0;
     const unlocked = count > 0 || (tier === 0 && variant === "normal");
-    const t = TIERS[tier];
+    const t = tierAt(tier);
     const base = t.chance * variantBaseOdds(variant);
     const chance = variantChance(save, variant);
     const now = chance > 0 ? effectiveOdds(tier, luck) / chance : Infinity;
@@ -745,7 +746,7 @@ export function IndexModal({ save, onClose }: { save: Save; onClose: () => void 
 function CloverDetail({ save, tier, variant, onClose }: { save: Save; tier: number; variant: Variant; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { closeRef.current?.focus(); }, []);
-  const t = TIERS[tier];
+  const t = tierAt(tier);
   const key = foundKey(tier, variant);
   const count = save.found[key] ?? 0;
   const first = save.firstFound?.[key];
@@ -793,7 +794,7 @@ export type RevealData = { key: number; tier: number; variant: Variant; lucky: b
 
 /** Small drop-down banner for repeat finds. */
 export function RevealBanner({ data }: { data: RevealData }) {
-  const t = TIERS[data.tier];
+  const t = tierAt(data.tier);
   const crystal = data.variant === "crystal";
   const cursed = data.variant === "cursed";
   const glitched = data.variant === "glitched";

@@ -1,5 +1,4 @@
-// @ts-nocheck
-import { TIERS } from "./data";
+import { TIERS, tierAt } from "./data";
 
 type Wave = OscillatorType;
 
@@ -226,10 +225,11 @@ class Sfx {
       this.burstAt = now;
     }
     this.burst++;
-    const chance = TIERS[tier].chance;
+    const chance = tierAt(tier).chance;
     if (chance <= 18 && this.burst > 2) return;
 
     const scale = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093];
+    const note = (i: number) => scale[i] ?? scale[0]!;
 
     if (tier === 0) {
       this.tone(620, 0, 0.08, "square", 0.035, 900);
@@ -237,10 +237,10 @@ class Sfx {
       this.tone(659.25, 0, 0.08, "square", 0.035);
       this.tone(987.77, 0.055, 0.12, "square", 0.035);
     } else if (chance <= 32) {
-      [0, 1, 2].forEach((n, i) => this.tone(scale[n + 1], i * 0.055, 0.15, "triangle", 0.05));
+      [0, 1, 2].forEach((n, i) => this.tone(note(n + 1), i * 0.055, 0.15, "triangle", 0.05));
     } else if (chance <= 110) {
       this.tone(110, 0, 0.28, "sine", 0.1, 60);
-      [0, 1, 2, 3].forEach((n, i) => this.tone(scale[n + 1], i * 0.055, 0.18, "square", 0.035));
+      [0, 1, 2, 3].forEach((n, i) => this.tone(note(n + 1), i * 0.055, 0.18, "square", 0.035));
     } else {
       const chord =
         chance >= 3500
@@ -248,7 +248,7 @@ class Sfx {
           : chance >= 900
             ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
             : [523.25, 659.25, 783.99, 1046.5];
-      [0, 1, 2, 3].forEach((n, i) => this.tone(scale[n], i * 0.075, 0.16, "square", 0.035));
+      [0, 1, 2, 3].forEach((n, i) => this.tone(note(n), i * 0.075, 0.16, "square", 0.035));
       chord.forEach((f) => this.tone(f, 0.32, 1, "square", 0.022));
       chord.forEach((f) => this.tone(f * 2, 0.32, 1, "triangle", 0.016));
       const sparkles = Math.min(18, 6 + tier);
@@ -256,7 +256,7 @@ class Sfx {
         this.tone(1800 + Math.random() * 2800, 0.38 + i * 0.06, 0.12, "sine", 0.016);
       }
       if (chance >= 6500) {
-        [0, 1, 2].forEach((i) => this.tone(scale[6] * (1 + i * 0.5), 1.3 + i * 0.18, 0.5, "triangle", 0.02));
+        [0, 1, 2].forEach((i) => this.tone(note(6) * (1 + i * 0.5), 1.3 + i * 0.18, 0.5, "triangle", 0.02));
       }
     }
 

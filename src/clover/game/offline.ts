@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { autoUnlocked, passiveRollsPerSecond, expectedPayout, type OfflineReward, type Save } from "./data";
 import { charmBonuses } from "./charms";
 import { activePotion, expirePotion } from "./potions";
