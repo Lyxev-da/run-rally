@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project Architecture
+
+- Keep the Clover Roll game self-contained under `src/clover/` and mount it lazily behind `ClientOnly` in `src/routes/index.tsx` so browser-only canvas, audio, and localStorage code never runs during SSR.

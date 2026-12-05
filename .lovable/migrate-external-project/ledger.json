@@ -1,0 +1,100 @@
+[
+  {
+    "capability": "code",
+    "source": "run-game-from-repository_4.zip (React + Vite client game: Clover Roll)",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "schema",
+    "source": "none (client-side localStorage save only)",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "records",
+    "source": "browser localStorage (clover_roll save)",
+    "outcome": "preserve_browser_storage",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "auth_identities",
+    "source": "none",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "authorization",
+    "source": "none",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "uploaded_file_bytes",
+    "source": "none (procedural HTML5 canvas sprites, pixel icons, and Web Audio)",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "external_providers",
+    "source": "none",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "public_endpoints",
+    "source": "none",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "callbacks",
+    "source": "none",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "webhooks",
+    "source": "none",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "schedules",
+    "source": "none",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "secrets",
+    "source": "none",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "cutover",
+    "source": "none",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "verification",
+    "source": "build, tests, and live browser gameplay check",
+    "outcome": "verify",
+    "status": "verified",
+    "next_action": "none"
+  }
+]
